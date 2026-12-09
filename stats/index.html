@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en-GB"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Sheethaven test results</title>
+<meta name="description" content="Internal results page.">
+<link rel="stylesheet" href="/sheethaven/assets/site.css">
+</head><body>
+<header class="top"><div class="wrap"><a class="logo" href="/sheethaven/">Sheet<span>haven</span></a><span class="pill">Coming soon</span></div></header>
+
+<main class="wrap"><h1>Test results</h1>
+<p class="sub" style="font-size:16px">Live counts from the page counters. Raw page loads, so your own visits and bots are included. Add <code>?nocount=1</code> once to any page on your browser to stop counting your visits. Sign-up emails are in the private data repository.</p>
+<div class="card" style="overflow-x:auto"><table id="t"><thead><tr><th>Page</th><th>Views</th><th>CTA clicks</th><th>Sign-ups</th><th>CTA rate</th><th>Sign-up rate</th><th>Price: yes / maybe / no</th><th>Verdict (estimate)</th></tr></thead><tbody id="tb"><tr><td colspan="8">Loading…</td></tr></tbody></table></div>
+<h2 style="margin-top:28px">By source</h2>
+<div class="card" style="overflow-x:auto"><table><thead><tr><th>Page</th><th>reddit</th><th>x</th><th>ih</th><th>ph</th><th>hub</th><th>other</th></tr></thead><tbody id="src"></tbody></table><p class="msg" style="color:var(--muted)">Views by <code>?s=</code> tag, then sign-ups by source are in the private repository.</p></div>
+<h2 style="margin-top:28px">How the verdict is set (estimates)</h2>
+<ul><li>Fewer than 300 views: not enough data yet.</li><li>Sign-up rate under 2%: drop. 2–4%: weak. 4–8%: pass. 8% or more: strong.</li><li>Also needs at least 15 sign-ups to count as a pass.</li><li>The winner has the best sign-up rate, at least 1.5 times the runner-up, and at least 40% of sign-ups answering "yes" to the price question.</li></ul>
+</main>
+<footer><div class="wrap">
+<p>&copy; 2026 Pocket Forge Studios Ltd. Sheethaven is a product line of Pocket Forge Studios Ltd.</p>
+<p><a href="/sheethaven/privacy/">Privacy</a></p>
+<p>Google Sheets is a trademark of Google LLC; Etsy, eBay, Stripe, Shopify and PayPal are trademarks of their owners. Sheethaven is not affiliated with or endorsed by any of them.</p>
+</div></footer>
+<script>
+(function(){
+ var NS="sheethaven26",AB="https://abacus.jasoncameron.dev";
+ var pages=['payouts', 'quarterly', 'invoices', 'shop-sync'],names={'payouts': 'Payouts', 'quarterly': 'Quarterly', 'invoices': 'Invoices', 'shop-sync': 'Shop Sync'},prices={'payouts': 9, 'quarterly': 6, 'invoices': 8, 'shop-sync': 12};
+ var srcs=["reddit","x","ih","ph","hub","other"];
+ function get(k){return fetch(AB+"/get/"+NS+"/"+k).then(function(r){return r.ok?r.json():{value:0}}).then(function(j){return j.value||0}).catch(function(){return 0})}
+ function pct(a,b){return b?(100*a/b):0}
+ function fmt(x){return x.toFixed(1)+"%"}
+ var jobs=[];
+ pages.forEach(function(p){["view","cta","submit","price-yes","price-maybe","price-no"].forEach(function(m){jobs.push(get(p+"-"+m).then(function(v){return [p,m,v]}))});srcs.forEach(function(s){jobs.push(get(p+"-view-"+s).then(function(v){return [p,"v:"+s,v]}))})});
+ Promise.all(jobs).then(function(rs){
+  var d={};rs.forEach(function(r){d[r[0]]=d[r[0]]||{};d[r[0]][r[1]]=r[2]});
+  var rows=pages.map(function(p){var x=d[p],v=x.view,s=x.submit,rate=pct(s,v);
+   var verdict="Not enough data";
+   if(v>=300){verdict=rate<2?"Drop":rate<4?"Weak":(rate<8?"Pass":"Strong");if(rate>=4&&s<15)verdict="Needs 15+ sign-ups"}
+   return {p:p,v:v,c:x.cta,s:s,cr:pct(x.cta,v),sr:rate,py:x["price-yes"],pm:x["price-maybe"],pn:x["price-no"],verdict:verdict}});
+  document.getElementById("tb").innerHTML=rows.map(function(r){return "<tr><td>"+names[r.p]+" (£"+prices[r.p]+")</td><td>"+r.v+"</td><td>"+r.c+"</td><td>"+r.s+"</td><td>"+fmt(r.cr)+"</td><td>"+fmt(r.sr)+"</td><td>"+r.py+" / "+r.pm+" / "+r.pn+"</td><td>"+r.verdict+"</td></tr>"}).join("");
+  document.getElementById("src").innerHTML=pages.map(function(p){return "<tr><td>"+names[p]+"</td>"+srcs.map(function(s){return "<td>"+d[p]["v:"+s]+"</td>"}).join("")+"</tr>"}).join("");
+ });
+})();
+</script></body></html>
